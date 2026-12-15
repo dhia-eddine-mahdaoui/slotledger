@@ -2,6 +2,10 @@
 
 Production teams can hold time on an artist’s calendar, confirm a booking and release it when plans change. If two coordinators attempt to reserve the same artist at once, the second receives a conflict and the first reservation stays intact.
 
+[![An overlapping reservation is refused while the original booking stays in place](docs/media/slotledger.gif)](docs/media/slotledger.mp4)
+
+[Watch the 16-second film with sound · 1080p](docs/media/slotledger.mp4)
+
 ![French scheduling desk with four fictional artists](docs/planning.png)
 
 [Mobile schedule](docs/mobile.png) · [Booking rules](src/Service/Planner.php) · [Race test](tests/verify.php)
