@@ -1,0 +1,8 @@
+<?php
+
+/**
+ * Implements hook_cron().
+ */
+function slotledger_cron(): void {
+  \Drupal::service('slotledger.planner')->expire();
+}

@@ -1,0 +1,26 @@
+slotledger.calendar:
+  path: /schedule
+  defaults:
+    _controller: '\Drupal\slotledger\Controller\Schedule::board'
+    _title: 'Schedule'
+  requirements:
+    _permission: 'view slotledger'
+    _user_is_logged_in: 'TRUE'
+  methods: [GET]
+slotledger.action:
+  path: /schedule/change
+  defaults:
+    _controller: '\Drupal\slotledger\Controller\Schedule::change'
+  requirements:
+    _permission: 'view slotledger'
+    _user_is_logged_in: 'TRUE'
+    _csrf_request_header_token: 'TRUE'
+  methods: [POST]
+slotledger.export:
+  path: /schedule/calendar.ics
+  defaults:
+    _controller: '\Drupal\slotledger\Controller\Schedule::export'
+  requirements:
+    _permission: 'view slotledger'
+    _user_is_logged_in: 'TRUE'
+  methods: [GET]

@@ -1,0 +1,7 @@
+view slotledger:
+  title: 'View artist availability'
+book slotledger:
+  title: 'Place holds and manage own bookings'
+manage slotledger:
+  title: 'Manage all schedules and artists'
+  restrict access: true

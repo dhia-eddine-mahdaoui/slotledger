@@ -1,0 +1,7 @@
+name: Slotledger
+type: module
+description: 'Production calendars, expiring holds and collision-safe artist bookings for PostgreSQL.'
+core_version_requirement: ^11
+package: Scheduling
+dependencies:
+  - drupal:user

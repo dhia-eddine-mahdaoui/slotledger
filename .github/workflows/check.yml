@@ -1,0 +1,24 @@
+name: Drupal integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Drupal and seed synthetic schedules
+        run: ./preview/start.sh
+      - name: Exercise simultaneous reservations
+        run: docker compose exec -T web php /checks/verify.php
+      - name: Exercise the browser workflow
+        run: |
+          python3 -m pip install playwright==1.66.0
+          set -a
+          . ./.env
+          set +a
+          python3 tests/browser.py
+      - name: Stop preview
+        if: always()
+        run: docker compose down

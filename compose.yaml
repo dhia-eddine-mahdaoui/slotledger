@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: slots
+      POSTGRES_USER: slots
+      POSTGRES_PASSWORD: ${DB_PASS:?}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    mem_limit: 256m
+    cpus: 0.65
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U slots -h 127.0.0.1"]
+      interval: 3s
+      retries: 15
+  web:
+    image: drupal:11-php8.3-apache
+    environment:
+      DB_PASS: ${DB_PASS:?}
+      SITE_PASS: ${SITE_PASS:?}
+      HASH_SALT: ${HASH_SALT:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 660m
+    cpus: 1.35
+    ports:
+      - "127.0.0.1:8961:80"
+    volumes:
+      - ./preview:/private:ro
+      - ./tests:/checks:ro
+      - ./src:/opt/drupal/web/modules/custom/slotledger/src:ro
+      - ./templates:/opt/drupal/web/modules/custom/slotledger/templates:ro
+      - ./assets:/opt/drupal/web/modules/custom/slotledger/assets:ro
+      - ./slotledger.info.yml:/opt/drupal/web/modules/custom/slotledger/slotledger.info.yml:ro
+      - ./slotledger.module:/opt/drupal/web/modules/custom/slotledger/slotledger.module:ro
+      - ./slotledger.install:/opt/drupal/web/modules/custom/slotledger/slotledger.install:ro
+      - ./slotledger.services.yml:/opt/drupal/web/modules/custom/slotledger/slotledger.services.yml:ro
+      - ./slotledger.routing.yml:/opt/drupal/web/modules/custom/slotledger/slotledger.routing.yml:ro
+      - ./slotledger.libraries.yml:/opt/drupal/web/modules/custom/slotledger/slotledger.libraries.yml:ro
+      - ./slotledger.permissions.yml:/opt/drupal/web/modules/custom/slotledger/slotledger.permissions.yml:ro
+      - sites:/opt/drupal/web/sites
+volumes:
+  pg:
+  sites:

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="{{ fr ? 'fr' : 'en' }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Slotledger · {{ fr ? 'Disponibilités' : 'Availability' }}</title>
+<link href="{{ assets }}studio.css" rel="stylesheet"><script defer src="{{ assets }}studio.js"></script></head>
+{% set lang = fr ? 'fr' : 'en' %}
+{% set query = '?lang=' ~ lang ~ '&artist=' ~ active.id|default(0) ~ '&date=' %}
+{% set weekdays = fr ? ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'] : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] %}
+{% set months = fr ? ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'] : ['January','February','March','April','May','June','July','August','September','October','November','December'] %}
+<body data-url="{{ endpoint }}" data-token="{{ token }}">
+<header><div class="wrap top"><div class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#fa663d" d="M0 1h26L16 12H0zm36 12H10L0 23h26zm0 11H20L10 35h26z"/></svg>slotledger</div>
+<span class="edition">{{ fr ? 'Bureau de production' : 'Production desk' }}</span>
+<a href="?lang={{ fr ? 'en' : 'fr' }}&artist={{ active.id|default(0) }}&date={{ start|date('Y-m-d',false) }}">{{ fr ? 'English' : 'Français' }}</a>
+{% if manage %}<button class="ghost" data-open="new">{{ fr ? 'Ajouter un artiste' : 'Add artist' }} ＋</button>{% endif %}</div></header>
+<main class="wrap"><div class="heading"><div><small>{{ fr ? 'PLANNING HEBDOMADAIRE' : 'WEEKLY SCHEDULE' }}</small><h1>{{ fr ? 'Disponibilités' : 'Availability' }}</h1></div>
+{% if active %}<a class="export" href="{{ feed }}{{ query }}{{ start|date('Y-m-d',false) }}">{{ fr ? 'Exporter en iCal' : 'Export iCal' }} ↓</a>{% endif %}</div>
+<div id="notice" role="status" aria-live="polite"></div>
+{% if active %}
+<div class="workspace">
+<aside><h2>{{ fr ? 'Artistes' : 'Artists' }} <sup>{{ artists|length }}</sup></h2>
+<nav>{% for a in artists %}
+<a href="?artist={{ a.id }}&lang={{ lang }}" {% if a.id == active.id %}aria-current="page"{% endif %}><span class="avatar">{{ a.name|first }}</span><span>{{ a.name }}<em>{{ a.specialty }}</em></span></a>{% endfor %}</nav>
+</aside>
+<section class="schedule">
+<div class="toolbar"><div><h2>{{ months[start|date('n',false)-1]|capitalize }} {{ start|date('Y',false) }}</h2><em>{{ active.name }} · {{ active.zone }}</em></div>
+<div class="pager"><a href="{{ query }}{{ start|date_modify('-7 days')|date('Y-m-d',false) }}" aria-label="{{ fr ? 'Semaine précédente' : 'Previous week' }}">←</a><a href="{{ query }}{{ today|date('Y-m-d',false) }}">{{ fr ? "Aujourd’hui" : "Today" }}</a><a href="{{ query }}{{ start|date_modify('+7 days')|date('Y-m-d',false) }}" aria-label="{{ fr ? 'Semaine suivante' : 'Next week' }}">→</a></div></div>
+<div class="dates">{% for row in days %}<a href="#day{{ loop.index }}" class="{{ row.day == today ? 'today' : '' }}">{{ weekdays[row.day|date('w',false)] }}<b>{{ row.day|date('j',false) }}</b><span>{% for r in row.items|slice(0,4) %}<i class="{{ r.state }}"></i>{% endfor %}</span></a>{% endfor %}</div>
+{% for row in days %}<div class="day" id="day{{ loop.index }}"><strong>{{ weekdays[row.day|date('w',false)] }} {{ row.day|date('j',false) }}</strong>
+<div class="blocks">
+{% for r in row.items %}<div class="event {{ r.state }}">
+<div><b>{{ r.project ?: (fr ? 'Indisponible' : 'Busy') }}</b>
+<em>{{ r.begin|date('H:i',false) }} – {{ r.finish|date('H:i',false) }}{% if r.begin|date('Y-m-d',false) != r.finish|date('Y-m-d',false) %} (+1){% endif %}</em></div>
+{% if r.state == 'held' %}<span data-until="{{ r.expires }}">{{ fr ? 'Option' : 'Held' }}</span>{% else %}<span class="tick">✓</span>{% endif %}
+{% if canBook and r.own and r.begins > now %}<details><summary aria-label="{{ fr ? 'Gérer' : 'Manage' }}">•••</summary><div>{% if r.state == 'held' %}<button data-action="confirmed" data-id="{{ r.id }}">{{ fr ? 'Confirmer' : 'Confirm' }}</button>{% endif %}<button class="danger" data-action="cancelled" data-id="{{ r.id }}">{{ fr ? 'Annuler' : 'Cancel' }}</button></div></details>{% endif %}
+</div>{% else %}<em>{{ row.day < today ? '—' : (fr ? 'Disponible' : 'Available') }}</em>{% endfor %}
+</div>
+{% if canBook and row.day >= today %}<button class="plus" data-date="{{ row.day|date('Y-m-d',false) }}" aria-label="{{ fr ? 'Ajouter une option' : 'Add hold' }} {{ row.day|date('Y-m-d',false) }}">＋</button>{% endif %}</div>{% endfor %}
+</section>
+{% if canBook %}<section class="booking"><div class="bookhead"><small>{{ fr ? 'RÉSERVATION' : 'BOOKING' }}</small><h2>{{ fr ? 'Poser une option' : 'Place a hold' }}</h2><p>{{ active.name }} · {{ active.zone }}</p></div>
+<form id="hold"><input type="hidden" name="artist" value="{{ active.id }}"><label>Production<input name="project" maxlength="110" placeholder="{{ fr ? 'Titre du projet' : 'Project title' }}" required></label>
+<label>Date<input type="date" min="{{ today|date('Y-m-d',false) }}" name="date" value="{{ start >= today ? start|date('Y-m-d',false) : today|date('Y-m-d',false) }}" required></label>
+<div class="times"><label>{{ fr ? 'Début' : 'From' }}<input type="time" name="from" value="11:00" required></label><label>{{ fr ? 'Fin' : 'To' }}<input type="time" name="to" value="12:00" required></label></div>
+<label class="check"><input type="checkbox" name="overnight">{{ fr ? 'Fin le lendemain' : 'Ends the next day' }}</label>
+<button class="primary">{{ fr ? 'Poser une option' : 'Place hold' }} ↗</button>
+<p>{{ fr ? 'Option de 10 minutes maximum. Confirmez dans le calendrier avant expiration.' : 'Holds last up to 10 minutes. Confirm in the calendar before the timer ends.' }}</p>
+<p role="alert"></p></form></section>{% endif %}</div>
+{% else %}<p>{{ fr ? 'Aucun artiste inscrit.' : 'No artists added yet.' }}</p>{% endif %}
+{% if manage %}<dialog id="new"><button class="ghost" data-close>{{ fr ? 'Fermer' : 'Close' }} ×</button><h2>{{ fr ? 'Nouvel artiste' : 'New artist' }}</h2><form id="add">
+<label>{{ fr ? 'Nom' : 'Name' }}<input name="name" maxlength="80" required></label>
+<label>{{ fr ? 'Spécialité' : 'Specialty' }}<input name="specialty" maxlength="64" required></label>
+<label>{{ fr ? 'Fuseau horaire' : 'Time zone' }}<select name="zone">{% for z in zones %}<option {% if z == 'America/Toronto' %}selected{% endif %}>{{ z }}</option>{% endfor %}</select></label><button class="primary">{{ fr ? 'Enregistrer' : 'Save artist' }}</button><p role="alert"></p></form></dialog>{% endif %}
+</main></body></html>

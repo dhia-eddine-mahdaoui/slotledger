@@ -1,0 +1,6 @@
+calendar:
+  css:
+    theme:
+      assets/studio.css: {}
+  js:
+    assets/studio.js: {}

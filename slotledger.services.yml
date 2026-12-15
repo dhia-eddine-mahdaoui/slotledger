@@ -1,0 +1,4 @@
+services:
+  slotledger.planner:
+    class: Drupal\slotledger\Service\Planner
+    arguments: ['@database']

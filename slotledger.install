@@ -1,0 +1,41 @@
+<?php
+
+/**
+ * Implements hook_install().
+ */
+function slotledger_install(): void {
+  $db = \Drupal::database();
+  if ($db->driver() !== 'pgsql' || !$db->query("SELECT 1 FROM pg_extension WHERE extname='btree_gist'")->fetchField()) {
+    throw new RuntimeException('Slotledger requires PostgreSQL with btree_gist enabled.');
+  }
+  $db->query("CREATE TABLE {sl_artist} (
+    id SERIAL PRIMARY KEY, name varchar(80) NOT NULL UNIQUE,
+    specialty varchar(64) NOT NULL, zone varchar(64) NOT NULL
+  )");
+  $db->query("CREATE TABLE {sl_booking} (
+    id SERIAL PRIMARY KEY, artist int NOT NULL REFERENCES {sl_artist},
+    owner bigint NOT NULL, project varchar(110) NOT NULL,
+    begins bigint NOT NULL, ends bigint NOT NULL, expires bigint NOT NULL,
+    state varchar(12) NOT NULL CHECK(state IN ('held','confirmed','cancelled','expired')),
+    request_key varchar(40) NOT NULL, UNIQUE(owner, request_key),
+    CHECK(ends > begins),
+    CONSTRAINT sl_no_collision EXCLUDE USING gist (
+      artist WITH =, int8range(begins, ends) WITH &&
+    ) WHERE (state IN ('held','confirmed'))
+  )");
+  $db->query('CREATE INDEX ON {sl_booking}(artist, begins)');
+  $db->query("CREATE INDEX ON {sl_booking}(expires) WHERE state='held'");
+  $db->query("CREATE TABLE {sl_change} (
+    id SERIAL PRIMARY KEY, booking int REFERENCES {sl_booking},
+    actor bigint NOT NULL, action varchar(16) NOT NULL, happened bigint NOT NULL
+  )");
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function slotledger_uninstall(): void {
+  foreach (['sl_change', 'sl_booking', 'sl_artist'] as $table) {
+    \Drupal::database()->schema()->dropTable($table);
+  }
+}
